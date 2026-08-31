@@ -1,20 +1,18 @@
-# Interval — looping conference backdrop
+# Noderunners conference loop
 
-16:9 abstract loop in **Bitcoin orange, black, and white**. Geometric planes and lines morph and fold, then return to the start so it repeats without a cut.
+16:9 looping backdrop for **Noderunners Conference** — between speakers, on the hall screen.
 
-Made as an in-between-speakers screen background for a Bitcoin / Nostr conference.
+Orange is the real Noderunners wordmark color (`#FD6D00`), not a washed Bitcoin-orange on black. Black circuit traces and white packets sit on that field: a living node mesh, Koepel-style rings, PCB runs that end in nodes, planes that breathe.
 
 ![Still from the loop](dist/frame-00.png)
 
-**Send this repo:** https://github.com/arbadacarbaYK/conference-loop
+**Repo:** https://github.com/arbadacarbaYK/conference-loop
 
 **Download the video:** [dist/interval-16x9.mp4](https://github.com/arbadacarbaYK/conference-loop/raw/main/dist/interval-16x9.mp4)
 
-**Live fullscreen loop (browser):** https://arbadacarbayk.github.io/conference-loop/
+**Live fullscreen (browser):** https://arbadacarbayk.github.io/conference-loop/
 
-## What to play on stage
-
-Use this file:
+## On stage
 
 `dist/interval-16x9.mp4`
 
@@ -23,34 +21,33 @@ Use this file:
 - 16 seconds, seamless loop
 - H.264, no audio
 
-**Send it as a file / document**, not as an in-chat video. Telegram and Signal recompress “video” messages and can break the loop.
+Send as a **file / document**, not as an in-chat video. Telegram and Signal recompress “video” messages and can flatten the orange.
 
 ### Playback
 
-- **VLC:** Media → Loop, or press `L`
+- **VLC:** press `L` (loop)
 - **mpv:** `mpv --loop dist/interval-16x9.mp4`
-- **OBS / vMix / QLab:** add as media source, enable loop
-- **Browser (no file needed):** open `index.html`, click the image or press `F` for fullscreen
+- **OBS / vMix / QLab:** media source, loop on
+- **Browser:** open `index.html`, click or press `F` for fullscreen
 
-If the hall desk wants a still for a slide template, use `dist/frame-00.png`.
+Still for a slide: `dist/frame-00.png`.
 
 ## Voor Truus
 
-Klaar voor het scherm tussen de sprekers:
+Achtergrond voor tussen de sprekers, Noderunners-oranje:
 
-- Formaat 16:9 (Full HD)
-- Oranje / zwart / wit
-- Abstracte vlakken en lijnen die langzaam morphen
-- Loopt naadloos door, dus je kunt hem de hele pauze laten staan
+- 16:9 Full HD
+- Het echte logo-oranje, zwart circuit, witte pulses
+- Nodes en lijnen die morphen, naadloze loop
 
-Zet in VLC de loop aan. Of open `index.html` fullscreen in Chrome.
+VLC: loop aan. Of `index.html` fullscreen.
 
 ## Regenerate
 
-Needs Python 3 with cairo (`python3-cairo`) and `ffmpeg`.
+Python 3 + cairo (`python3-cairo`) + `ffmpeg`.
 
 ```bash
-python3 render.py --preview          # three stills
-python3 render.py                    # Full HD mp4
+python3 render.py --preview
+python3 render.py
 python3 render.py --width 3840 --height 2160 --out dist/interval-4k.mp4
 ```
