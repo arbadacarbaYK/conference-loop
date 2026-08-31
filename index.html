@@ -2,11 +2,12 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Noderunners — conference backdrop</title>
   <style>
     html, body { margin: 0; height: 100%; background: #FD6D00; overflow: hidden; }
-    canvas { display: block; width: 100vw; height: 100vh; object-fit: cover; background: #FD6D00; }
+    canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; background: #FD6D00; }
     .hint {
       position: fixed; left: 16px; bottom: 14px;
       color: rgba(29, 29, 27, 0.45);
@@ -143,7 +144,7 @@
     }
 
     function layout(sec) {
-      const width = 0.62 * W;
+      const width = 0.52 * W;
       const s = width / WM_W;
       const cx = 0.50 * W + drift(sec, 0.2, 0.03 * W);
       const cy = 0.46 * H + drift(sec, 1.1, 0.028 * H);
