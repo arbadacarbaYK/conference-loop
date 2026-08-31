@@ -92,6 +92,30 @@
       }
     }
 
+    // Official wordmark (CC0, artdesignbySF) — N-in-circle, traces, "Noderunners".
+    const WM_W = 467.38, WM_H = 90.44;
+    const WM_LETTERS = [
+      new Path2D("M200.47,36.7c9.28,0,14.36,6.8,14.36,15.38,0,1-.19,3-.19,3H192.27A9.32,9.32,0,0,0,202,63.77a14.73,14.73,0,0,0,9.09-3.63l3.37,5.59a19.71,19.71,0,0,1-13,4.9c-10.73,0-17.4-7.75-17.4-17C184,43.69,190.75,36.7,200.47,36.7Zm6.1,12.77c-.13-3.87-2.8-6.54-6.1-6.54a7.76,7.76,0,0,0-7.94,6.54Z"),
+      new Path2D("M222.66,45.72a1.24,1.24,0,0,0-1.4-1.39h-2.54V37.46h7.37c2.86,0,4.32,1.21,4.32,3.94v1.91a15.49,15.49,0,0,1-.12,2h.12c1.46-4.63,5.34-8.32,10.29-8.32a10.08,10.08,0,0,1,1.46.13v7.94a13.85,13.85,0,0,0-2-.13,9.12,9.12,0,0,0-8.83,6.8,19.36,19.36,0,0,0-.7,5.27V69.86h-8Z"),
+      new Path2D("M249.1,45.72a1.24,1.24,0,0,0-1.39-1.39h-2.54V37.46h7.68c3,0,4.26,1.34,4.26,4.26V56.65c0,3.94,1,6.61,5,6.61,5.84,0,9.08-5.15,9.08-10.93V37.46h8.07V61.67a1.27,1.27,0,0,0,1.4,1.4h2.54v6.79h-7.43c-2.8,0-4.26-1.33-4.26-3.62v-.89c0-.76.06-1.46.06-1.46h-.12a12.25,12.25,0,0,1-11.18,6.74c-6.93,0-11.19-3.5-11.19-12.33Z"),
+      new Path2D("M289.78,45.72a1.24,1.24,0,0,0-1.4-1.39h-2.54V37.46h7.44c2.86,0,4.25,1.34,4.25,3.63V42a9.5,9.5,0,0,1-.12,1.4h.12A12.48,12.48,0,0,1,309,36.7c7.18,0,11.31,3.75,11.31,12.33V61.67a1.27,1.27,0,0,0,1.39,1.4h2.55v6.79h-7.69c-3,0-4.32-1.27-4.32-4.31V50.68c0-3.94-1-6.61-5.08-6.61a8.9,8.9,0,0,0-8.71,6.61,13.76,13.76,0,0,0-.63,4.32V69.86h-8Z"),
+      new Path2D("M330.66,45.72a1.24,1.24,0,0,0-1.4-1.39h-2.54V37.46h7.43c2.86,0,4.26,1.34,4.26,3.63V42a8.79,8.79,0,0,1-.13,1.4h.13a12.46,12.46,0,0,1,11.43-6.74c7.18,0,11.31,3.75,11.31,12.33V61.67a1.27,1.27,0,0,0,1.4,1.4h2.54v6.79H357.4c-3,0-4.32-1.27-4.32-4.31V50.68c0-3.94-1-6.61-5.08-6.61a8.88,8.88,0,0,0-8.7,6.61,13.48,13.48,0,0,0-.64,4.32V69.86h-8Z"),
+      new Path2D("M384.74,36.7c9.28,0,14.36,6.8,14.36,15.38,0,1-.19,3-.19,3H376.55a9.32,9.32,0,0,0,9.72,8.71,14.69,14.69,0,0,0,9.08-3.63l3.37,5.59a19.71,19.71,0,0,1-13,4.9c-10.73,0-17.4-7.75-17.4-17C368.29,43.69,375,36.7,384.74,36.7Zm6.1,12.77c-.13-3.87-2.79-6.54-6.1-6.54a7.76,7.76,0,0,0-7.94,6.54Z"),
+      new Path2D("M406.93,45.72a1.24,1.24,0,0,0-1.4-1.39H403V37.46h7.37c2.86,0,4.32,1.21,4.32,3.94v1.91a14.32,14.32,0,0,1-.13,2h.13C416.14,40.71,420,37,425,37a10.08,10.08,0,0,1,1.46.13v7.94a13.85,13.85,0,0,0-2-.13,9.12,9.12,0,0,0-8.83,6.8,19.36,19.36,0,0,0-.7,5.27V69.86h-8Z"),
+      new Path2D("M433.25,59.57s4.12,4.77,9.65,4.77c2.48,0,4.39-1,4.39-3.18,0-4.57-17.09-4.51-17.09-15,0-6.48,5.84-9.47,12.57-9.47,4.39,0,11.38,1.46,11.38,6.74V46.8H447V45.22c0-1.53-2.28-2.29-4.06-2.29-2.86,0-4.83,1-4.83,2.92,0,5.08,17.22,4.07,17.22,14.87,0,6.1-5.41,9.91-12.46,9.91a17.78,17.78,0,0,1-13.47-5.78Z"),
+      new Path2D("M159.22,36.7c7.05,0,9.34,3.94,9.34,3.94h.12s-.06-.82-.06-1.91V30a1.24,1.24,0,0,0-1.4-1.4h-2.54V21.76h7.69c3,0,4.32,1.33,4.32,4.32V61.67a1.27,1.27,0,0,0,1.4,1.4h2.47v6.79h-7.43c-2.92,0-4-1.39-4-3.3V65.35H169s-2.67,5.28-10.1,5.28c-8.77,0-14.42-6.93-14.42-17C144.48,43.37,150.64,36.7,159.22,36.7Zm9.59,16.9c0-5-2.6-10-8-10-4.45,0-8.13,3.62-8.13,10,0,6.16,3.23,10.16,8,10.16C164.87,63.83,168.81,60.78,168.81,53.6Z"),
+      new Path2D("M122.61,36.7c9.91,0,17.78,7,17.78,17s-7.87,17-17.78,17-17.73-7-17.73-17S112.76,36.7,122.61,36.7Zm0,27.07c5.27,0,9.65-4.07,9.65-10.1s-4.38-10.11-9.65-10.11S113,47.69,113,53.67,117.4,63.77,122.61,63.77Z"),
+    ];
+    const WM_N = new Path2D("M10.11,61.32H37.27a1.46,1.46,0,0,0,1.46-1.45V25a3.18,3.18,0,0,1,3.18-3.18h4.6L64.26,47.73c1.85,2.71,3.9,6.6,3.9,6.6h.13s-.46-3.89-.46-6.6V26.28c0-3.1,1.32-4.48,4.48-4.48h70.4v7.32H77.92a1.45,1.45,0,0,0-1.45,1.45V65.46a3.19,3.19,0,0,1-3.18,3.19H68.75L50.93,42.78A72.13,72.13,0,0,1,47,36.18h-.13s.46,3.89.46,6.6V64.16a4.49,4.49,0,0,1-4.49,4.49H10.11Z");
+    const WM_RING = new Path2D("M57.6,89.05a43.83,43.83,0,1,1,43.82-43.83A43.88,43.88,0,0,1,57.6,89.05Zm0-79.65A35.83,35.83,0,1,0,93.42,45.22,35.86,35.86,0,0,0,57.6,9.4Z");
+    const WM_DOTS = [[161.84, 25.1, 6.2], [141.94, 25.1, 6.2], [7.95, 64.76, 6.2], [459.42, 79.58, 6.2]];
+
+    function fillDot(x, y, r, rgb, a = 1) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(rgb, a);
+      ctx.fill();
+    }
     function fillSq(x, y, half, rgb, a = 1) {
       ctx.fillStyle = rgba(rgb, a);
       ctx.fillRect(x - half, y - half, half * 2, half * 2);
@@ -108,8 +132,8 @@
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.strokeStyle = rgba(rgb, a);
       ctx.lineWidth = width;
-      ctx.lineCap = "square";
-      ctx.lineJoin = "miter";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       ctx.stroke();
     }
     function manhattan(a, b, horizontalFirst = true) {
@@ -119,39 +143,48 @@
     }
 
     function layout(sec) {
-      const cx = 0.50 * W + drift(sec, 0.2, 0.06 * W);
-      const cy = 0.48 * H + drift(sec, 1.1, 0.05 * H);
-      const nSize = 0.13 * H * (1.15 + 0.85 * (0.5 + 0.5 * fbm(sec * 0.011 + 2.0)));
+      const width = 0.62 * W;
+      const s = width / WM_W;
+      const cx = 0.50 * W + drift(sec, 0.2, 0.03 * W);
+      const cy = 0.46 * H + drift(sec, 1.1, 0.028 * H);
+      const toScr = (x, y) => [cx + (x - WM_W / 2) * s, cy + (y - WM_H / 2) * s];
       const homes = [
-        [0.11, 0.16, 0.055], [0.89, 0.15, 0.072], [0.09, 0.86, 0.048],
-        [0.87, 0.84, 0.095], [0.16, 0.48, 0.018], [0.86, 0.50, 0.018],
-        [0.84, 0.74, 0.016], [0.30, 0.78, 0.022], [0.52, 0.14, 0.028], [0.68, 0.88, 0.036],
+        [0.08, 0.12, 0.018], [0.92, 0.12, 0.016],
+        [0.08, 0.88, 0.018], [0.92, 0.88, 0.020],
+        [0.22, 0.88, 0.014], [0.78, 0.10, 0.014],
+        [0.50, 0.90, 0.016],
       ];
       const pads = [];
       homes.forEach(([nx, ny, nh], i) => {
         const alive = 0.55 + 0.55 * fbm(sec * 0.017 + i * 2.9);
         if (alive < 0.12) return;
         pads.push([
-          nx * W + drift(sec, 3.0 + i, 0.07 * W),
-          ny * H + drift(sec, 8.0 + i, 0.06 * H),
-          nh * H * (0.75 + 0.55 * alive),
+          nx * W + drift(sec, 3.0 + i, 0.05 * W),
+          ny * H + drift(sec, 8.0 + i, 0.045 * H),
+          nh * H * (0.75 + 0.45 * alive),
           clamp(alive),
         ]);
       });
-      return [cx, cy, nSize, pads];
+      return { cx, cy, width, s, toScr, pads };
     }
 
-    function drawN(cx, cy, size, rgb, a) {
-      const half = size * 0.62, stroke = Math.max(10, size * 0.11);
-      strokeSq(cx, cy, half, rgb, stroke, a);
-      const left = cx - size * 0.28, right = cx + size * 0.28;
-      const top = cy - size * 0.32, bot = cy + size * 0.32;
-      thickPoly([[left, bot], [left, top]], rgb, stroke, a);
-      thickPoly([[left, top], [right, bot]], rgb, stroke, a);
-      thickPoly([[right, bot], [right, top]], rgb, stroke, a);
-      const pad = stroke * 0.85;
-      fillSq(left, bot, pad, rgb, a);
-      fillSq(right, top, pad, rgb, a);
+    function drawLogo(cx, cy, width, rgb, a) {
+      const s = width / WM_W;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+      ctx.translate(-WM_W / 2, -WM_H / 2);
+      ctx.fillStyle = rgba(rgb, a);
+      WM_LETTERS.forEach((p) => ctx.fill(p));
+      ctx.fill(WM_N);
+      ctx.fill(WM_RING, "evenodd");
+      ctx.fillRect(79.3, 76.13, 379.91, 6.91);
+      WM_DOTS.forEach(([x, y, r]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
     }
 
     function drawWipe(kind, u, color, origin) {
@@ -169,42 +202,26 @@
 
     function drawGeometry(sec, ink, accent, alpha) {
       if (alpha < 0.02) return;
-      const [cx, cy, nSize, pads] = layout(sec);
-      const nLeft = [cx - nSize * 0.62, cy];
-      const nRight = [cx + nSize * 0.62, cy];
-      const nBot = [cx, cy + nSize * 0.62];
-      const traces = [];
-      if (pads.length) {
-        traces.push(manhattan(pads[0], nLeft, true));
-        traces.push(manhattan(nRight, pads[Math.min(1, pads.length - 1)], true));
-        traces.push(manhattan(nBot, pads[Math.min(2, pads.length - 1)], false));
-        for (let i = 0; i < pads.length - 1; i++) {
-          if (fbm(sec * 0.02 + i * 3.1) > -0.08) {
-            traces.push(manhattan(pads[i], pads[i + 1], i % 2 === 0));
-          }
-        }
-      }
-      traces.forEach((tr) => {
-        thickPoly(tr, ink, 14, alpha);
-        thickPoly(tr, accent, 3, alpha * 0.35);
-      });
-      pads.forEach(([x, y, half, alive]) => {
-        const a = alpha * clamp(alive);
-        fillSq(x, y, half, ink, a);
-        const inner = half > 0.03 * H ? half * 0.38 : 0;
-        if (inner > 3) fillSq(x, y, inner, accent, a);
-      });
-      drawN(cx, cy, nSize, ink, alpha);
-      [[0.22, 0.30, 0.11], [0.74, 0.62, 0.09], [0.40, 0.70, 0.07]].forEach(([nx, ny, scale], i) => {
-        const vis = 0.5 + 0.7 * fbm(sec * 0.015 + 20 + i);
-        if (vis < 0.15) return;
+      const { cx, cy, width, pads } = layout(sec);
+      [[0.12, 0.18, 0.08], [0.86, 0.78, 0.07]].forEach(([nx, ny, scale], i) => {
+        const vis = 0.45 + 0.7 * fbm(sec * 0.015 + 20 + i);
+        if (vis < 0.22) return;
         strokeSq(
-          nx * W + drift(sec, 11 + i, 0.05 * W),
-          ny * H + drift(sec, 14 + i, 0.04 * H),
-          scale * H * (0.85 + 0.25 * vis),
-          ink, 10, alpha * clamp(vis)
+          nx * W + drift(sec, 11 + i, 0.03 * W),
+          ny * H + drift(sec, 14 + i, 0.025 * H),
+          scale * H * (0.85 + 0.2 * vis),
+          ink, 8, alpha * clamp(vis) * 0.45
         );
       });
+      pads.forEach(([x, y, half, alive], i) => {
+        if (i + 1 < pads.length && fbm(sec * 0.018 + i) > 0.05) {
+          const next = pads[i + 1];
+          const midY = Math.min(y, next[1]) > H * 0.62 || Math.max(y, next[1]) < H * 0.32;
+          if (midY) thickPoly(manhattan([x, y], [next[0], next[1]], i % 2 === 0), ink, 10, alpha * 0.55);
+        }
+        fillDot(x, y, half, ink, alpha * clamp(alive) * 0.85);
+      });
+      drawLogo(cx, cy, width, ink, alpha);
     }
 
     function draw(sec) {
