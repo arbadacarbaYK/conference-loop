@@ -4,7 +4,7 @@
 
 Orange is the real Noderunners wordmark color (`#FD6D00`), not a washed Bitcoin-orange on black. Black circuit traces and white packets sit on that field: a living node mesh, Koepel-style rings, PCB runs that end in nodes, planes that breathe.
 
-![Still from the loop](dist/frame-00.png)
+![Still from the loop](dist/noderunners-still.png)
 
 **Repo:** https://github.com/arbadacarbaYK/conference-loop
 
@@ -30,7 +30,7 @@ Send as a **file / document**, not as an in-chat video. Telegram and Signal reco
 - **OBS / vMix / QLab:** media source, loop on
 - **Browser:** open `index.html`, click or press `F` for fullscreen
 
-Still for a slide: `dist/frame-00.png`.
+Still for a slide: `dist/noderunners-still.png`.
 
 ## Voor Truus
 
