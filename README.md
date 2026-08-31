@@ -10,7 +10,7 @@ Made as an in-between-speakers screen background for a Bitcoin / Nostr conferenc
 
 **Download the video:** [dist/interval-16x9.mp4](https://github.com/arbadacarbaYK/conference-loop/raw/main/dist/interval-16x9.mp4)
 
-**Live fullscreen loop (browser):** https://arbadacarbaYK.github.io/conference-loop/
+**Live fullscreen loop (browser):** https://arbadacarbayk.github.io/conference-loop/
 
 ## What to play on stage
 
