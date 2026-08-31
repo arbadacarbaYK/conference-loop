@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
-dist/loop-test.mp4
+dist/*.mp4
 dist/from-mp4.png
+dist/frame-*.png
+!dist/noderunners-still.png
 *.zip
 .DS_Store

@@ -1,53 +1,21 @@
-# Noderunners conference loop
+# Noderunners conference backdrop
 
-16:9 looping backdrop for **Noderunners Conference** — between speakers, on the hall screen.
+One file: **`index.html`**. Open it, press **F** (or click). It draws the animation live and **keeps going until you close the tab**.
 
-Orange is the real Noderunners wordmark color (`#FD6D00`), not a washed Bitcoin-orange on black. Black circuit traces and white packets sit on that field: a living node mesh, Koepel-style rings, PCB runs that end in nodes, planes that breathe.
+No video to render. No loop. Squares, thick traces and an N (from the logo) drift, and the screen slowly wipes between black, white and Noderunners orange `#FD6D00`.
 
-![Still from the loop](dist/noderunners-still.png)
+**On the hall screen:** https://arbadacarbayk.github.io/conference-loop/
+
+Same thing if you download `index.html` and open it locally.
+
+![Still](dist/noderunners-still.png)
 
 **Repo:** https://github.com/arbadacarbaYK/conference-loop
 
-**Download the video:** [dist/interval-16x9.mp4](https://github.com/arbadacarbaYK/conference-loop/raw/main/dist/interval-16x9.mp4)
-
-**Live fullscreen (browser):** https://arbadacarbayk.github.io/conference-loop/
-
-## On stage
-
-`dist/interval-16x9.mp4`
-
-- 1920×1080
-- 30 fps
-- 16 seconds, seamless loop
-- H.264, no audio
-
-Send as a **file / document**, not as an in-chat video. Telegram and Signal recompress “video” messages and can flatten the orange.
-
-### Playback
-
-- **VLC:** press `L` (loop)
-- **mpv:** `mpv --loop dist/interval-16x9.mp4`
-- **OBS / vMix / QLab:** media source, loop on
-- **Browser:** open `index.html`, click or press `F` for fullscreen
-
-Still for a slide: `dist/noderunners-still.png`.
-
 ## Voor Truus
 
-Achtergrond voor tussen de sprekers, Noderunners-oranje:
+Achtergrond voor tussen de sprekers:
 
-- 16:9 Full HD
-- Het echte logo-oranje, zwart circuit, witte pulses
-- Nodes en lijnen die morphen, naadloze loop
-
-VLC: loop aan. Of `index.html` fullscreen.
-
-## Regenerate
-
-Python 3 + cairo (`python3-cairo`) + `ffmpeg`.
-
-```bash
-python3 render.py --preview
-python3 render.py
-python3 render.py --width 3840 --height 2160 --out dist/interval-4k.mp4
-```
+- Open de link fullscreen (F of klik)
+- Hij draait door tot je hem stopt
+- Zwart, wit, logo-oranje, vierkanten en dikke lijnen — in de stijl van noderunners.network

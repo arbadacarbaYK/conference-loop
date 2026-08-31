@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Noderunners — conference loop</title>
+  <title>Noderunners — conference backdrop</title>
   <style>
     html, body { margin: 0; height: 100%; background: #FD6D00; overflow: hidden; }
     canvas { display: block; width: 100vw; height: 100vh; object-fit: cover; background: #FD6D00; }
@@ -19,254 +19,207 @@
 </head>
 <body>
   <canvas id="c" width="1920" height="1080"></canvas>
-  <div class="hint">F = fullscreen · click to toggle · seamless loop</div>
+  <div class="hint">F = fullscreen · click to toggle · keeps evolving</div>
   <script>
-    const W = 1920, H = 1080, DURATION = 16;
+    const W = 1920, H = 1080;
     const ORANGE = [253/255, 109/255, 0];
-    const ORANGE_HOT = [1, 150/255, 40/255];
-    const INK = [29/255, 29/255, 27/255];
+    const BLACK = [0, 0, 0];
     const WHITE = [1, 1, 1];
+    const INK = [29/255, 29/255, 27/255];
+    const COLORS = [ORANGE, BLACK, WHITE];
+    const WIPE_KINDS = ["left", "right", "down", "up", "square"];
+    const HOLD_MIN = 10, HOLD_MAX = 18, WIPE_MIN = 4.5, WIPE_MAX = 7.5;
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d", { alpha: false });
 
-    const TAU = (t) => 2 * Math.PI * t;
     const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
-    const xy = (nx, ny) => [nx * W, ny * H];
-    const lerp = (a, b, u) => [a[0] + (b[0]-a[0])*u, a[1] + (b[1]-a[1])*u];
-    const dist2 = (a, b) => { const dx=a[0]-b[0], dy=a[1]-b[1]; return dx*dx+dy*dy; };
+    const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
     const rgba = (rgb, a) => `rgba(${rgb[0]*255},${rgb[1]*255},${rgb[2]*255},${a})`;
 
-    function nodeField(t) {
-      const cx = 0.50, cy = 0.50, spin = TAU(t);
-      const nodes = [];
-      nodes.push([cx, cy, 0.028 + 0.004 * Math.sin(spin)]);
-      for (let i = 0; i < 8; i++) {
-        const a = spin * 0.25 + TAU(i / 8);
-        const r = 0.165 + 0.028 * Math.sin(spin + i * 0.9);
-        nodes.push([cx + r * Math.cos(a) * H / W, cy + r * Math.sin(a), 0.012]);
-      }
-      for (let i = 0; i < 14; i++) {
-        const a = -spin * 0.18 + TAU(i / 14) + 0.11;
-        const r = 0.34 + 0.045 * Math.sin(spin * 2 + i * 0.6);
-        nodes.push([cx + r * Math.cos(a) * H / W, cy + r * Math.sin(a), 0.010]);
-      }
-      const wanderers = [
-        [0.12, 0.18, 0.10, 0.12, 0.4, 0.011],
-        [0.88, 0.16, 0.08, 0.14, 1.7, 0.011],
-        [0.90, 0.78, 0.10, 0.10, 2.8, 0.012],
-        [0.10, 0.82, 0.09, 0.11, 4.1, 0.011],
-        [0.22, 0.50, 0.07, 0.18, 5.2, 0.010],
-        [0.78, 0.48, 0.08, 0.16, 0.9, 0.010],
-        [0.50, 0.12, 0.16, 0.05, 3.3, 0.009],
-        [0.48, 0.90, 0.18, 0.05, 2.2, 0.009],
-        [0.34, 0.28, 0.11, 0.08, 1.3, 0.009],
-        [0.66, 0.72, 0.10, 0.09, 4.8, 0.009],
-      ];
-      for (const [nx, ny, rx, ry, phase, rad] of wanderers) {
-        const a = spin + phase;
-        nodes.push([nx + rx * Math.sin(a), ny + ry * Math.cos(a), rad]);
-      }
-      return nodes.map(([x, y, r]) => [x * W, y * H, r * H]);
+    function hash01(n) {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return x - Math.floor(x);
     }
+    function valueNoise(x) {
+      const i = Math.floor(x), f = x - i, u = ease(f);
+      return hash01(i) * (1 - u) + hash01(i + 1) * u;
+    }
+    function fbm(x, octaves = 4) {
+      let v = 0, a = 0.5, f = 1, s = 0;
+      for (let o = 0; o < octaves; o++) {
+        v += a * (valueNoise(x * f) * 2 - 1);
+        s += a; a *= 0.5; f *= 2.09;
+      }
+      return s ? v / s : 0;
+    }
+    const drift = (sec, seed, amp) => amp * fbm(sec * 0.028 + seed * 13.17);
 
-    function knnEdges(pts, k = 3) {
-      const n = pts.length, edges = new Set();
-      for (let i = 0; i < n; i++) {
-        const order = [...Array(n).keys()].sort((j, l) => {
-          const dj = j === i ? 1e18 : dist2(pts[i], pts[j]);
-          const dl = l === i ? 1e18 : dist2(pts[i], pts[l]);
-          return dj - dl;
-        });
-        for (let t = 0; t < k; t++) {
-          const j = order[t];
-          const a = Math.min(i, j), b = Math.max(i, j);
-          edges.add(a + "," + b);
+    function theme(bg) {
+      if (bg === BLACK) return [BLACK, ORANGE, WHITE];
+      if (bg === WHITE) return [WHITE, INK, ORANGE];
+      return [ORANGE, INK, WHITE];
+    }
+    function colorOf(k) {
+      let prev = 0, c = 0;
+      if (k <= 0) return ORANGE;
+      for (let j = 1; j <= k; j++) {
+        const choices = [0, 1, 2].filter((i) => i !== prev);
+        c = choices[Math.floor(hash01(j * 19.17 + 0.3) * choices.length) % choices.length];
+        prev = c;
+      }
+      return COLORS[c];
+    }
+    const holdLen = (k) => HOLD_MIN + hash01(k + 0.11) * (HOLD_MAX - HOLD_MIN);
+    const wipeLen = (k) => WIPE_MIN + hash01(k + 0.77) * (WIPE_MAX - WIPE_MIN);
+    const wipeKind = (k) => WIPE_KINDS[Math.floor(hash01(k + 2.3) * WIPE_KINDS.length) % WIPE_KINDS.length];
+    const wipeOrigin = (k) => [0.18 + 0.64 * hash01(k + 4.1), 0.18 + 0.64 * hash01(k + 5.2)];
+
+    function atSeconds(sec) {
+      let t = 0, k = 0;
+      sec = Math.max(0, sec);
+      while (true) {
+        const h = holdLen(k);
+        if (sec < t + h) return [colorOf(k), colorOf(k), null, 0, 1, [0.5, 0.5]];
+        t += h;
+        const w = wipeLen(k);
+        if (sec < t + w) {
+          const raw = (sec - t) / w;
+          const fade = Math.abs(2 * raw - 1) ** 0.65;
+          return [colorOf(k), colorOf(k + 1), wipeKind(k), ease(raw), fade, wipeOrigin(k)];
         }
+        t += w;
+        k += 1;
       }
-      for (let j = 1; j < 9; j++) edges.add("0," + j);
-      return [...edges].map((s) => s.split(",").map(Number));
     }
 
-    function circuitTraces(t) {
-      const s = Math.sin(TAU(t)), c = Math.cos(TAU(t));
-      return [
-        [xy(0.04, 0.18 + 0.04 * s), xy(0.28, 0.18 + 0.04 * s), xy(0.28, 0.08 + 0.03 * c), xy(0.46 + 0.04 * s, 0.08 + 0.03 * c)],
-        [xy(0.96, 0.22 + 0.03 * c), xy(0.72, 0.22 + 0.03 * c), xy(0.72, 0.36 + 0.04 * s), xy(0.58 + 0.03 * c, 0.36 + 0.04 * s)],
-        [xy(0.05, 0.88 + 0.02 * s), xy(0.62 + 0.06 * c, 0.88 + 0.02 * s), xy(0.62 + 0.06 * c, 0.76 + 0.03 * s)],
-        [xy(0.97, 0.70 + 0.04 * s), xy(0.80, 0.70 + 0.04 * s), xy(0.80, 0.92 + 0.02 * c), xy(0.88, 0.92 + 0.02 * c)],
-        [xy(0.08, 0.58 + 0.05 * c), xy(0.22 + 0.03 * s, 0.58 + 0.05 * c), xy(0.22 + 0.03 * s, 0.42 + 0.04 * s), xy(0.34, 0.42 + 0.04 * s)],
-        [xy(0.94, 0.48 + 0.05 * s), xy(0.78, 0.48 + 0.05 * s), xy(0.78, 0.58 + 0.03 * c), xy(0.66, 0.58 + 0.03 * c)],
-      ];
+    function fillSq(x, y, half, rgb, a = 1) {
+      ctx.fillStyle = rgba(rgb, a);
+      ctx.fillRect(x - half, y - half, half * 2, half * 2);
     }
-
-    function strokePoly(pts, rgb, a, width) {
+    function strokeSq(x, y, half, rgb, width, a = 1) {
+      ctx.strokeStyle = rgba(rgb, a);
+      ctx.lineWidth = width;
+      ctx.lineJoin = "miter";
+      ctx.strokeRect(x - half, y - half, half * 2, half * 2);
+    }
+    function thickPoly(pts, rgb, width, a = 1) {
       ctx.beginPath();
       ctx.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.strokeStyle = rgba(rgb, a);
       ctx.lineWidth = width;
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
+      ctx.lineCap = "square";
+      ctx.lineJoin = "miter";
       ctx.stroke();
     }
-
-    function drawNode(x, y, r) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU(1));
-      ctx.fillStyle = rgba(INK, 1);
-      ctx.fill();
-      ctx.lineWidth = Math.max(2, r * 0.18);
-      ctx.strokeStyle = rgba(INK, 1);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(2.2, r * 0.28), 0, TAU(1));
-      ctx.fillStyle = rgba(WHITE, 1);
-      ctx.fill();
+    function manhattan(a, b, horizontalFirst = true) {
+      const mid = horizontalFirst ? [b[0], a[1]] : [a[0], b[1]];
+      if (Math.abs(mid[0] - a[0]) < 0.5 && Math.abs(mid[1] - a[1]) < 0.5) return [a, b];
+      return [a, mid, b];
     }
 
-    function drawPulse(a, b, u, radius) {
-      u = u - Math.floor(u);
-      const fade = Math.sin(Math.PI * u);
-      const p = lerp(a, b, u);
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], radius * (0.7 + 0.5 * fade), 0, TAU(1));
-      ctx.fillStyle = rgba(WHITE, 0.25 + 0.75 * fade);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], radius * 0.45, 0, TAU(1));
-      ctx.fillStyle = rgba(INK, 0.9 * fade);
-      ctx.fill();
-    }
-
-    function draw(t) {
-      ctx.fillStyle = "#FD6D00";
-      ctx.fillRect(0, 0, W, H);
-
-      const gx = W * (0.50 + 0.04 * Math.sin(TAU(t)));
-      const gy = H * (0.48 + 0.03 * Math.cos(TAU(t)));
-      const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, H * 0.85);
-      glow.addColorStop(0, rgba(ORANGE_HOT, 0.35));
-      glow.addColorStop(0.55, rgba(ORANGE, 0));
-      glow.addColorStop(1, rgba(ORANGE, 0));
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
-
-      const pts = nodeField(t);
-      const edges = knnEdges(pts, 3);
-      const p = pts;
-      const faces = [
-        [p[0], p[1], p[3], p[5]],
-        [p[0], p[2], p[4], p[6]],
-        [p[1], p[9], p[11], p[2]],
-        [p[4], p[13], p[15], p[5]],
-        [p[6], p[17], p[19], p[7]],
-        [p[8], p[10], p[12]],
-        [p[14], p[16], p[18], p[20]],
+    function layout(sec) {
+      const cx = 0.50 * W + drift(sec, 0.2, 0.06 * W);
+      const cy = 0.48 * H + drift(sec, 1.1, 0.05 * H);
+      const nSize = 0.13 * H * (1.15 + 0.85 * (0.5 + 0.5 * fbm(sec * 0.011 + 2.0)));
+      const homes = [
+        [0.11, 0.16, 0.055], [0.89, 0.15, 0.072], [0.09, 0.86, 0.048],
+        [0.87, 0.84, 0.095], [0.16, 0.48, 0.018], [0.86, 0.50, 0.018],
+        [0.84, 0.74, 0.016], [0.30, 0.78, 0.022], [0.52, 0.14, 0.028], [0.68, 0.88, 0.036],
       ];
-      faces.forEach((face, i) => {
-        ctx.beginPath();
-        ctx.moveTo(face[0][0], face[0][1]);
-        for (let k = 1; k < face.length; k++) ctx.lineTo(face[k][0], face[k][1]);
-        ctx.closePath();
-        const pulse = 0.10 + 0.08 * (0.5 + 0.5 * Math.sin(TAU(t) + i * 0.85));
-        ctx.fillStyle = rgba(WHITE, pulse);
-        ctx.fill();
+      const pads = [];
+      homes.forEach(([nx, ny, nh], i) => {
+        const alive = 0.55 + 0.55 * fbm(sec * 0.017 + i * 2.9);
+        if (alive < 0.12) return;
+        pads.push([
+          nx * W + drift(sec, 3.0 + i, 0.07 * W),
+          ny * H + drift(sec, 8.0 + i, 0.06 * H),
+          nh * H * (0.75 + 0.55 * alive),
+          clamp(alive),
+        ]);
       });
+      return [cx, cy, nSize, pads];
+    }
 
-      const hub = pts[0];
-      [[0.19, 3.2, 0.95], [0.385, 2.4, 0.80], [0.52, 1.6, 0.45]].forEach(([scale, width, alpha], i) => {
-        const breathe = 1.0 + 0.035 * Math.sin(TAU(t) + i);
-        ctx.save();
-        ctx.translate(hub[0], hub[1]);
-        ctx.scale(H / W, 1);
-        ctx.beginPath();
-        ctx.arc(0, 0, scale * H * breathe, 0, TAU(1));
-        ctx.restore();
-        ctx.strokeStyle = rgba(INK, alpha);
-        ctx.lineWidth = width;
-        ctx.stroke();
-      });
+    function drawN(cx, cy, size, rgb, a) {
+      const half = size * 0.62, stroke = Math.max(10, size * 0.11);
+      strokeSq(cx, cy, half, rgb, stroke, a);
+      const left = cx - size * 0.28, right = cx + size * 0.28;
+      const top = cy - size * 0.32, bot = cy + size * 0.32;
+      thickPoly([[left, bot], [left, top]], rgb, stroke, a);
+      thickPoly([[left, top], [right, bot]], rgb, stroke, a);
+      thickPoly([[right, bot], [right, top]], rgb, stroke, a);
+      const pad = stroke * 0.85;
+      fillSq(left, bot, pad, rgb, a);
+      fillSq(right, top, pad, rgb, a);
+    }
 
-      for (let i = 0; i < 8; i++) {
-        const a = TAU(t) * 0.25 + TAU(i / 8);
-        const r = 0.50 * H * (1.0 + 0.04 * Math.sin(TAU(t) + i));
-        ctx.beginPath();
-        ctx.moveTo(hub[0], hub[1]);
-        ctx.lineTo(hub[0] + r * Math.cos(a) * H / W, hub[1] + r * Math.sin(a));
-        ctx.strokeStyle = rgba(INK, 0.28);
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
+    function drawWipe(kind, u, color, origin) {
+      ctx.fillStyle = rgba(color, 1);
+      if (kind === "left") ctx.fillRect(0, 0, W * u, H);
+      else if (kind === "right") ctx.fillRect(W * (1 - u), 0, W * u, H);
+      else if (kind === "down") ctx.fillRect(0, 0, W, H * u);
+      else if (kind === "up") ctx.fillRect(0, H * (1 - u), W, H * u);
+      else {
+        const [ox, oy] = origin;
+        const half = (0.78 * Math.max(W, H)) * u;
+        ctx.fillRect(W * ox - half, H * oy - half, half * 2, half * 2);
       }
+    }
 
-      for (const [i, j] of edges) {
-        ctx.beginPath();
-        ctx.moveTo(pts[i][0], pts[i][1]);
-        ctx.lineTo(pts[j][0], pts[j][1]);
-        ctx.strokeStyle = rgba(INK, 0.88);
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-      edges.filter((_, n) => n % 3 === 0).forEach(([i, j], n) => {
-        ctx.beginPath();
-        ctx.moveTo(pts[i][0], pts[i][1]);
-        ctx.lineTo(pts[j][0], pts[j][1]);
-        ctx.strokeStyle = rgba(WHITE, 0.35 + 0.25 * Math.sin(TAU(t) + n));
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      });
-
-      const traces = circuitTraces(t);
-      for (const tr of traces) {
-        strokePoly(tr, INK, 1, 5);
-        strokePoly(tr, WHITE, 0.25, 1.4);
-        drawNode(tr[tr.length - 1][0], tr[tr.length - 1][1], 9);
-        drawNode(tr[0][0], tr[0][1], 6.5);
-      }
-
-      edges.forEach(([i, j], n) => {
-        const phase = (n * 0.137) % 1;
-        const speed = n % 3 ? 1 : 2;
-        drawPulse(pts[i], pts[j], t * speed + phase, 7.5);
-      });
-      traces.forEach((tr, n) => {
-        const segs = tr.slice(0, -1).map((a, i) => [a, tr[i + 1]]);
-        const lengths = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
-        const total = lengths.reduce((s, L) => s + L, 0) || 1;
-        let target = ((t + n * 0.27) % 1) * total, acc = 0;
-        for (let i = 0; i < segs.length; i++) {
-          const L = lengths[i];
-          if (acc + L >= target || i === segs.length - 1) {
-            drawPulse(segs[i][0], segs[i][1], L ? clamp((target - acc) / L) : 0, 8.5);
-            break;
+    function drawGeometry(sec, ink, accent, alpha) {
+      if (alpha < 0.02) return;
+      const [cx, cy, nSize, pads] = layout(sec);
+      const nLeft = [cx - nSize * 0.62, cy];
+      const nRight = [cx + nSize * 0.62, cy];
+      const nBot = [cx, cy + nSize * 0.62];
+      const traces = [];
+      if (pads.length) {
+        traces.push(manhattan(pads[0], nLeft, true));
+        traces.push(manhattan(nRight, pads[Math.min(1, pads.length - 1)], true));
+        traces.push(manhattan(nBot, pads[Math.min(2, pads.length - 1)], false));
+        for (let i = 0; i < pads.length - 1; i++) {
+          if (fbm(sec * 0.02 + i * 3.1) > -0.08) {
+            traces.push(manhattan(pads[i], pads[i + 1], i % 2 === 0));
           }
-          acc += L;
         }
+      }
+      traces.forEach((tr) => {
+        thickPoly(tr, ink, 14, alpha);
+        thickPoly(tr, accent, 3, alpha * 0.35);
       });
-
-      pts.forEach(([x, y, r], i) => {
-        const beat = 1.0 + 0.12 * Math.sin(TAU(t) * 2 + i * 0.4);
-        drawNode(x, y, r * beat);
+      pads.forEach(([x, y, half, alive]) => {
+        const a = alpha * clamp(alive);
+        fillSq(x, y, half, ink, a);
+        const inner = half > 0.03 * H ? half * 0.38 : 0;
+        if (inner > 3) fillSq(x, y, inner, accent, a);
       });
+      drawN(cx, cy, nSize, ink, alpha);
+      [[0.22, 0.30, 0.11], [0.74, 0.62, 0.09], [0.40, 0.70, 0.07]].forEach(([nx, ny, scale], i) => {
+        const vis = 0.5 + 0.7 * fbm(sec * 0.015 + 20 + i);
+        if (vis < 0.15) return;
+        strokeSq(
+          nx * W + drift(sec, 11 + i, 0.05 * W),
+          ny * H + drift(sec, 14 + i, 0.04 * H),
+          scale * H * (0.85 + 0.25 * vis),
+          ink, 10, alpha * clamp(vis)
+        );
+      });
+    }
 
-      ctx.beginPath();
-      ctx.arc(hub[0], hub[1], hub[2] * 2.6, 0, TAU(1));
-      ctx.strokeStyle = rgba(INK, 1);
-      ctx.lineWidth = 5.5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(hub[0], hub[1], hub[2] * 0.55, 0, TAU(1));
-      ctx.fillStyle = rgba(INK, 1);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(hub[0], hub[1], hub[2] * 0.22, 0, TAU(1));
-      ctx.fillStyle = rgba(WHITE, 1);
-      ctx.fill();
+    function draw(sec) {
+      const [fr, to, kind, u, geom, origin] = atSeconds(sec);
+      ctx.fillStyle = rgba(fr, 1);
+      ctx.fillRect(0, 0, W, H);
+      if (kind) drawWipe(kind, u, to, origin);
+      const use = kind && u > 0.5 ? to : fr;
+      const [, ink, accent] = theme(use);
+      drawGeometry(sec, ink, accent, geom);
     }
 
     let start = performance.now();
     function tick(now) {
-      draw(((now - start) / 1000 / DURATION) % 1);
+      draw((now - start) / 1000);
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);

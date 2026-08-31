@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Noderunners conference loop — exact logo orange, node mesh, seamless 16:9."""
+"""Noderunners conference backdrop — evolves, does not loop.
+
+Squares, thick traces, slow full-screen color wipes (black / white / #FD6D00).
+Time is elapsed seconds. Motion is hashed noise, not a cycle.
+"""
 
 from __future__ import annotations
 
@@ -14,333 +18,275 @@ import cairo
 WIDTH = 1920
 HEIGHT = 1080
 FPS = 30
-DURATION = 16.0
+DURATION = 180.0
 
-# Sampled from the Noderunners wordmark: RGB(253, 109, 0)
 ORANGE = (253 / 255, 109 / 255, 0.0)
-ORANGE_HOT = (255 / 255, 150 / 255, 40 / 255)
-INK = (29 / 255, 29 / 255, 27 / 255)
+BLACK = (0.0, 0.0, 0.0)
 WHITE = (1.0, 1.0, 1.0)
+INK = (29 / 255, 29 / 255, 27 / 255)
+COLORS = (ORANGE, BLACK, WHITE)
+WIPE_KINDS = ("left", "right", "down", "up", "square")
 
-
-def TAU(t: float) -> float:
-    return 2.0 * math.pi * t
+HOLD_MIN, HOLD_MAX = 10.0, 18.0
+WIPE_MIN, WIPE_MAX = 4.5, 7.5
 
 
 def clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return lo if v < lo else hi if v > hi else v
 
 
-def xy(nx: float, ny: float) -> tuple[float, float]:
-    return nx * WIDTH, ny * HEIGHT
+def ease(u: float) -> float:
+    u = clamp(u)
+    return u * u * (3.0 - 2.0 * u)
 
 
-def lerp(a: tuple[float, float], b: tuple[float, float], u: float) -> tuple[float, float]:
-    return a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
+def hash01(n: float) -> float:
+    x = math.sin(n * 127.1 + 311.7) * 43758.5453123
+    return x - math.floor(x)
 
 
-def dist2(a: tuple[float, float], b: tuple[float, float]) -> float:
-    dx, dy = a[0] - b[0], a[1] - b[1]
-    return dx * dx + dy * dy
+def value_noise(x: float) -> float:
+    i = math.floor(x)
+    f = x - i
+    u = ease(f)
+    return hash01(i) * (1.0 - u) + hash01(i + 1.0) * u
+
+
+def fbm(x: float, octaves: int = 4) -> float:
+    v = 0.0
+    a = 0.5
+    f = 1.0
+    s = 0.0
+    for _ in range(octaves):
+        v += a * (value_noise(x * f) * 2.0 - 1.0)
+        s += a
+        a *= 0.5
+        f *= 2.09
+    return v / s if s else 0.0
+
+
+def drift(sec: float, seed: float, amp: float) -> float:
+    return amp * fbm(sec * 0.028 + seed * 13.17)
 
 
 def set_rgb(ctx: cairo.Context, rgb, alpha: float = 1.0) -> None:
     ctx.set_source_rgba(rgb[0], rgb[1], rgb[2], clamp(alpha))
 
 
-def node_field(t: float) -> list[tuple[float, float, float]]:
-    """Return (x, y, radius) nodes. All motion is period-1 so the loop closes."""
-    cx, cy = 0.50, 0.50
-    spin = TAU(t)
-    nodes: list[tuple[float, float, float]] = []
-
-    # Hub — the relay
-    nodes.append((cx, cy, 0.028 + 0.004 * math.sin(spin)))
-
-    # Inner ring (8) — Koepel ribs
-    for i in range(8):
-        a = spin * 0.25 + TAU(i / 8)
-        r = 0.165 + 0.028 * math.sin(spin + i * 0.9)
-        nodes.append((cx + r * math.cos(a) * HEIGHT / WIDTH, cy + r * math.sin(a), 0.012))
-
-    # Outer ring (14) — the dome
-    for i in range(14):
-        a = -spin * 0.18 + TAU(i / 14) + 0.11
-        r = 0.34 + 0.045 * math.sin(spin * 2 + i * 0.6)
-        nodes.append((cx + r * math.cos(a) * HEIGHT / WIDTH, cy + r * math.sin(a), 0.010))
-
-    # Wanderers — packets / peers
-    wanderers = [
-        (0.12, 0.18, 0.10, 0.12, 0.4, 0.011),
-        (0.88, 0.16, 0.08, 0.14, 1.7, 0.011),
-        (0.90, 0.78, 0.10, 0.10, 2.8, 0.012),
-        (0.10, 0.82, 0.09, 0.11, 4.1, 0.011),
-        (0.22, 0.50, 0.07, 0.18, 5.2, 0.010),
-        (0.78, 0.48, 0.08, 0.16, 0.9, 0.010),
-        (0.50, 0.12, 0.16, 0.05, 3.3, 0.009),
-        (0.48, 0.90, 0.18, 0.05, 2.2, 0.009),
-        (0.34, 0.28, 0.11, 0.08, 1.3, 0.009),
-        (0.66, 0.72, 0.10, 0.09, 4.8, 0.009),
-    ]
-    for nx, ny, rx, ry, phase, rad in wanderers:
-        a = spin + phase
-        nodes.append((nx + rx * math.sin(a), ny + ry * math.cos(a), rad))
-
-    return [(x * WIDTH, y * HEIGHT, r * HEIGHT) for x, y, r in nodes]
+def theme(bg):
+    if bg is BLACK:
+        return BLACK, ORANGE, WHITE
+    if bg is WHITE:
+        return WHITE, INK, ORANGE
+    return ORANGE, INK, WHITE
 
 
-def knn_edges(pts: list[tuple[float, float, float]], k: int = 3) -> list[tuple[int, int]]:
-    n = len(pts)
-    edges: set[tuple[int, int]] = set()
-    for i in range(n):
-        order = sorted(range(n), key=lambda j: dist2(pts[i][:2], pts[j][:2]) if j != i else 1e18)
-        for j in order[:k]:
-            a, b = (i, j) if i < j else (j, i)
-            edges.add((a, b))
-    # Keep the hub tied to the inner ring so the mesh never falls apart
-    for j in range(1, 9):
-        edges.add((0, j))
-    return sorted(edges)
+def color_of(k: int):
+    prev = 0
+    c = 0
+    if k <= 0:
+        return ORANGE
+    for j in range(1, k + 1):
+        choices = [i for i in range(3) if i != prev]
+        c = choices[int(hash01(j * 19.17 + 0.3) * len(choices)) % len(choices)]
+        prev = c
+    return COLORS[c]
 
 
-def circuit_traces(t: float) -> list[list[tuple[float, float]]]:
-    """Logo-language PCB traces: long runs that end in a node."""
-    s = math.sin(TAU(t))
-    c = math.cos(TAU(t))
-    traces = []
-
-    traces.append([
-        xy(0.04, 0.18 + 0.04 * s),
-        xy(0.28, 0.18 + 0.04 * s),
-        xy(0.28, 0.08 + 0.03 * c),
-        xy(0.46 + 0.04 * s, 0.08 + 0.03 * c),
-    ])
-    traces.append([
-        xy(0.96, 0.22 + 0.03 * c),
-        xy(0.72, 0.22 + 0.03 * c),
-        xy(0.72, 0.36 + 0.04 * s),
-        xy(0.58 + 0.03 * c, 0.36 + 0.04 * s),
-    ])
-    traces.append([
-        xy(0.05, 0.88 + 0.02 * s),
-        xy(0.62 + 0.06 * c, 0.88 + 0.02 * s),
-        xy(0.62 + 0.06 * c, 0.76 + 0.03 * s),
-    ])
-    traces.append([
-        xy(0.97, 0.70 + 0.04 * s),
-        xy(0.80, 0.70 + 0.04 * s),
-        xy(0.80, 0.92 + 0.02 * c),
-        xy(0.88, 0.92 + 0.02 * c),
-    ])
-    traces.append([
-        xy(0.08, 0.58 + 0.05 * c),
-        xy(0.22 + 0.03 * s, 0.58 + 0.05 * c),
-        xy(0.22 + 0.03 * s, 0.42 + 0.04 * s),
-        xy(0.34, 0.42 + 0.04 * s),
-    ])
-    traces.append([
-        xy(0.94, 0.48 + 0.05 * s),
-        xy(0.78, 0.48 + 0.05 * s),
-        xy(0.78, 0.58 + 0.03 * c),
-        xy(0.66, 0.58 + 0.03 * c),
-    ])
-    return traces
+def hold_len(k: int) -> float:
+    return HOLD_MIN + hash01(k + 0.11) * (HOLD_MAX - HOLD_MIN)
 
 
-def mesh_faces(pts: list[tuple[float, float, float]], t: float) -> list[list[tuple[float, float]]]:
-    """A few large morphing planes built from hub + ring nodes."""
-    p = [pt[:2] for pt in pts]
-    faces = [
-        [p[0], p[1], p[3], p[5]],
-        [p[0], p[2], p[4], p[6]],
-        [p[1], p[9], p[11], p[2]],
-        [p[4], p[13], p[15], p[5]],
-        [p[6], p[17], p[19], p[7]],
-        [p[8], p[10], p[12]],
-        [p[14], p[16], p[18], p[20] if len(p) > 20 else p[9]],
-    ]
-    # Drift the face set with time by rotating which outer points we use — already
-    # moving because the points themselves orbit. Keep this list stable for the loop.
-    _ = t
-    return faces
+def wipe_len(k: int) -> float:
+    return WIPE_MIN + hash01(k + 0.77) * (WIPE_MAX - WIPE_MIN)
 
 
-def stroke_polyline(ctx: cairo.Context, pts: list[tuple[float, float]], rgb, alpha: float, width: float) -> None:
+def wipe_kind(k: int) -> str:
+    return WIPE_KINDS[int(hash01(k + 2.3) * len(WIPE_KINDS)) % len(WIPE_KINDS)]
+
+
+def wipe_origin(k: int) -> tuple[float, float]:
+    return 0.18 + 0.64 * hash01(k + 4.1), 0.18 + 0.64 * hash01(k + 5.2)
+
+
+def at_seconds(sec: float):
+    """bg_from, bg_to, wipe kind or None, wipe u, geometry alpha."""
+    t = 0.0
+    k = 0
+    sec = max(0.0, sec)
+    while True:
+        h = hold_len(k)
+        if sec < t + h:
+            return color_of(k), color_of(k), None, 0.0, 1.0, (0.5, 0.5)
+        t += h
+        w = wipe_len(k)
+        if sec < t + w:
+            raw = (sec - t) / w
+            fade = abs(2.0 * raw - 1.0) ** 0.65
+            return color_of(k), color_of(k + 1), wipe_kind(k), ease(raw), fade, wipe_origin(k)
+        t += w
+        k += 1
+
+
+def fill_sq(ctx: cairo.Context, x: float, y: float, half: float, rgb, alpha: float = 1.0) -> None:
+    ctx.rectangle(x - half, y - half, half * 2.0, half * 2.0)
+    set_rgb(ctx, rgb, alpha)
+    ctx.fill()
+
+
+def stroke_sq(ctx: cairo.Context, x: float, y: float, half: float, rgb, width: float, alpha: float = 1.0) -> None:
+    ctx.rectangle(x - half, y - half, half * 2.0, half * 2.0)
+    set_rgb(ctx, rgb, alpha)
+    ctx.set_line_width(width)
+    ctx.set_line_join(cairo.LINE_JOIN_MITER)
+    ctx.stroke()
+
+
+def thick_poly(ctx: cairo.Context, pts, rgb, width: float, alpha: float = 1.0) -> None:
     ctx.new_path()
     ctx.move_to(*pts[0])
     for p in pts[1:]:
         ctx.line_to(*p)
     set_rgb(ctx, rgb, alpha)
     ctx.set_line_width(width)
-    ctx.set_line_join(cairo.LINE_JOIN_ROUND)
-    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_cap(cairo.LINE_CAP_SQUARE)
+    ctx.set_line_join(cairo.LINE_JOIN_MITER)
     ctx.stroke()
 
 
-def draw_node(ctx: cairo.Context, x: float, y: float, r: float, filled: bool = True) -> None:
-    ctx.new_path()
-    ctx.arc(x, y, r, 0, TAU(1))
-    set_rgb(ctx, INK, 1.0)
-    if filled:
-        ctx.fill_preserve()
-    ctx.set_line_width(max(2.0, r * 0.18))
-    ctx.stroke()
-    # white core
-    ctx.new_path()
-    ctx.arc(x, y, max(2.2, r * 0.28), 0, TAU(1))
-    set_rgb(ctx, WHITE, 1.0)
+def manhattan(a, b, horizontal_first: bool = True):
+    mid = (b[0], a[1]) if horizontal_first else (a[0], b[1])
+    if abs(mid[0] - a[0]) < 0.5 and abs(mid[1] - a[1]) < 0.5:
+        return [a, b]
+    return [a, mid, b]
+
+
+def layout(sec: float):
+    w, h = WIDTH, HEIGHT
+    cx = 0.50 * w + drift(sec, 0.2, 0.06 * w)
+    cy = 0.48 * h + drift(sec, 1.1, 0.05 * h)
+    n_size = 0.13 * h * (1.15 + 0.85 * (0.5 + 0.5 * fbm(sec * 0.011 + 2.0)))
+
+    homes = (
+        (0.11, 0.16, 0.055),
+        (0.89, 0.15, 0.072),
+        (0.09, 0.86, 0.048),
+        (0.87, 0.84, 0.095),
+        (0.16, 0.48, 0.018),
+        (0.86, 0.50, 0.018),
+        (0.84, 0.74, 0.016),
+        (0.30, 0.78, 0.022),
+        (0.52, 0.14, 0.028),
+        (0.68, 0.88, 0.036),
+    )
+    pads = []
+    for i, (nx, ny, nh) in enumerate(homes):
+        alive = 0.55 + 0.55 * fbm(sec * 0.017 + i * 2.9)
+        if alive < 0.12:
+            continue
+        x = nx * w + drift(sec, 3.0 + i, 0.07 * w)
+        y = ny * h + drift(sec, 8.0 + i, 0.06 * h)
+        half = nh * h * (0.75 + 0.55 * alive)
+        pads.append((x, y, half, clamp(alive)))
+    return cx, cy, n_size, pads
+
+
+def draw_n(ctx: cairo.Context, cx: float, cy: float, size: float, rgb, alpha: float) -> None:
+    half = size * 0.62
+    stroke = max(10.0, size * 0.11)
+    stroke_sq(ctx, cx, cy, half, rgb, stroke, alpha)
+
+    left = cx - size * 0.28
+    right = cx + size * 0.28
+    top = cy - size * 0.32
+    bot = cy + size * 0.32
+    thick_poly(ctx, [(left, bot), (left, top)], rgb, stroke, alpha)
+    thick_poly(ctx, [(left, top), (right, bot)], rgb, stroke, alpha)
+    thick_poly(ctx, [(right, bot), (right, top)], rgb, stroke, alpha)
+
+    pad = stroke * 0.85
+    fill_sq(ctx, left, bot, pad, rgb, alpha)
+    fill_sq(ctx, right, top, pad, rgb, alpha)
+
+
+def draw_wipe(ctx: cairo.Context, kind: str, u: float, color, origin) -> None:
+    set_rgb(ctx, color, 1.0)
+    if kind == "left":
+        ctx.rectangle(0, 0, WIDTH * u, HEIGHT)
+    elif kind == "right":
+        ctx.rectangle(WIDTH * (1.0 - u), 0, WIDTH * u, HEIGHT)
+    elif kind == "down":
+        ctx.rectangle(0, 0, WIDTH, HEIGHT * u)
+    elif kind == "up":
+        ctx.rectangle(0, HEIGHT * (1.0 - u), WIDTH, HEIGHT * u)
+    else:
+        ox, oy = origin
+        half = (0.78 * max(WIDTH, HEIGHT)) * u
+        ctx.rectangle(WIDTH * ox - half, HEIGHT * oy - half, half * 2.0, half * 2.0)
     ctx.fill()
 
 
-def draw_pulse(ctx: cairo.Context, a: tuple[float, float], b: tuple[float, float], u: float, radius: float) -> None:
-    u = (u % 1.0)
-    # ease in/out so pulses don't pop at the endpoints
-    fade = math.sin(math.pi * u)
-    p = lerp(a, b, u)
-    ctx.new_path()
-    ctx.arc(p[0], p[1], radius * (0.7 + 0.5 * fade), 0, TAU(1))
-    set_rgb(ctx, WHITE, 0.25 + 0.75 * fade)
-    ctx.fill()
-    ctx.new_path()
-    ctx.arc(p[0], p[1], radius * 0.45, 0, TAU(1))
-    set_rgb(ctx, INK, 0.9 * fade)
-    ctx.fill()
+def draw_geometry(ctx: cairo.Context, sec: float, ink, accent, alpha: float) -> None:
+    if alpha < 0.02:
+        return
+    cx, cy, n_size, pads = layout(sec)
+    w, h = WIDTH, HEIGHT
+    n_left = (cx - n_size * 0.62, cy)
+    n_right = (cx + n_size * 0.62, cy)
+    n_bot = (cx, cy + n_size * 0.62)
 
+    traces = []
+    if pads:
+        traces.append(manhattan(pads[0][:2], n_left, True))
+        traces.append(manhattan(n_right, pads[min(1, len(pads) - 1)][:2], True))
+        traces.append(manhattan(n_bot, pads[min(2, len(pads) - 1)][:2], False))
+        for i in range(len(pads) - 1):
+            if fbm(sec * 0.02 + i * 3.1) > -0.08:
+                traces.append(manhattan(pads[i][:2], pads[i + 1][:2], i % 2 == 0))
 
-def draw_scene(ctx: cairo.Context, t: float) -> None:
-    # Solid brand field — never transparent orange on black
-    ctx.set_source_rgb(*ORANGE)
-    ctx.paint()
-
-    # Soft hot spot, still orange (lighter, not darker)
-    gx, gy = WIDTH * (0.50 + 0.04 * math.sin(TAU(t))), HEIGHT * (0.48 + 0.03 * math.cos(TAU(t)))
-    glow = cairo.RadialGradient(gx, gy, 0, gx, gy, HEIGHT * 0.85)
-    glow.add_color_stop_rgba(0.0, *ORANGE_HOT, 0.35)
-    glow.add_color_stop_rgba(0.55, *ORANGE, 0.0)
-    glow.add_color_stop_rgba(1.0, *ORANGE, 0.0)
-    ctx.set_source(glow)
-    ctx.paint()
-
-    pts = node_field(t)
-    edges = knn_edges(pts, k=3)
-
-    # Morphing planes — WHITE on orange, so they stay peach/orange, never brown
-    for i, face in enumerate(mesh_faces(pts, t)):
-        ctx.new_path()
-        ctx.move_to(*face[0])
-        for p in face[1:]:
-            ctx.line_to(*p)
-        ctx.close_path()
-        pulse = 0.10 + 0.08 * (0.5 + 0.5 * math.sin(TAU(t) + i * 0.85))
-        set_rgb(ctx, WHITE, pulse)
-        ctx.fill()
-
-    # Dome rings
-    hub = pts[0]
-    for i, (scale, width, alpha) in enumerate(((0.19, 3.2, 0.95), (0.385, 2.4, 0.80), (0.52, 1.6, 0.45))):
-        breathe = 1.0 + 0.035 * math.sin(TAU(t) + i)
-        ctx.new_path()
-        ctx.save()
-        ctx.translate(hub[0], hub[1])
-        ctx.scale(HEIGHT / WIDTH, 1.0)
-        ctx.arc(0, 0, scale * HEIGHT * breathe, 0, TAU(1))
-        ctx.restore()
-        set_rgb(ctx, INK, alpha)
-        ctx.set_line_width(width)
-        ctx.stroke()
-
-    # Radial ribs from the hub (Koepel)
-    for i in range(8):
-        a = TAU(t) * 0.25 + TAU(i / 8)
-        r = 0.50 * HEIGHT * (1.0 + 0.04 * math.sin(TAU(t) + i))
-        end = (hub[0] + r * math.cos(a) * HEIGHT / WIDTH, hub[1] + r * math.sin(a))
-        ctx.new_path()
-        ctx.move_to(hub[0], hub[1])
-        ctx.line_to(*end)
-        set_rgb(ctx, INK, 0.28)
-        ctx.set_line_width(1.6)
-        ctx.stroke()
-
-    # Mesh edges
-    for i, j in edges:
-        a, b = pts[i][:2], pts[j][:2]
-        ctx.new_path()
-        ctx.move_to(*a)
-        ctx.line_to(*b)
-        set_rgb(ctx, INK, 0.88)
-        ctx.set_line_width(2.2)
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.stroke()
-
-    # White ghost traces on top of a few edges
-    for n, (i, j) in enumerate(edges[::3]):
-        a, b = pts[i][:2], pts[j][:2]
-        ctx.new_path()
-        ctx.move_to(*a)
-        ctx.line_to(*b)
-        set_rgb(ctx, WHITE, 0.35 + 0.25 * math.sin(TAU(t) + n))
-        ctx.set_line_width(1.1)
-        ctx.stroke()
-
-    # PCB traces in the logo language
-    traces = circuit_traces(t)
     for tr in traces:
-        stroke_polyline(ctx, tr, INK, 1.0, 5.0)
-        stroke_polyline(ctx, tr, WHITE, 0.25, 1.4)
-        draw_node(ctx, tr[-1][0], tr[-1][1], 9.0)
-        draw_node(ctx, tr[0][0], tr[0][1], 6.5)
+        thick_poly(ctx, tr, ink, 14.0, alpha)
+        thick_poly(ctx, tr, accent, 3.0, alpha * 0.35)
 
-    # Lightning packets racing the mesh — integer frequencies so they loop
-    for n, (i, j) in enumerate(edges):
-        phase = (n * 0.137) % 1.0
-        speed = 1 if n % 3 else 2
-        draw_pulse(ctx, pts[i][:2], pts[j][:2], t * speed + phase, 7.5)
+    for x, y, half, alive in pads:
+        a = alpha * clamp(alive)
+        fill_sq(ctx, x, y, half, ink, a)
+        inner = half * (0.38 if half > 0.03 * h else 0.0)
+        if inner > 3:
+            fill_sq(ctx, x, y, inner, accent, a)
 
-    # Trace packets
-    for n, tr in enumerate(traces):
-        # travel along the whole polyline
-        segs = list(zip(tr, tr[1:]))
-        lengths = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in segs]
-        total = sum(lengths) or 1.0
-        u = (t * 1.0 + n * 0.27) % 1.0
-        target = u * total
-        acc = 0.0
-        for (a, b), L in zip(segs, lengths):
-            if acc + L >= target or L == lengths[-1]:
-                local = 0 if L == 0 else clamp((target - acc) / L)
-                draw_pulse(ctx, a, b, local, 8.5)
-                break
-            acc += L
+    draw_n(ctx, cx, cy, n_size, ink, alpha)
 
-    # Nodes last so they sit on top of traces
-    for i, (x, y, r) in enumerate(pts):
-        beat = 1.0 + 0.12 * math.sin(TAU(t) * 2 + i * 0.4)
-        draw_node(ctx, x, y, r * beat, filled=True)
-
-    # Hub emphasis — the logo circle, empty inside so the orange stays loud
-    ctx.new_path()
-    ctx.arc(hub[0], hub[1], hub[2] * 2.6, 0, TAU(1))
-    set_rgb(ctx, INK, 1.0)
-    ctx.set_line_width(5.5)
-    ctx.stroke()
-    ctx.new_path()
-    ctx.arc(hub[0], hub[1], hub[2] * 0.55, 0, TAU(1))
-    set_rgb(ctx, INK, 1.0)
-    ctx.fill()
-    ctx.new_path()
-    ctx.arc(hub[0], hub[1], hub[2] * 0.22, 0, TAU(1))
-    set_rgb(ctx, WHITE, 1.0)
-    ctx.fill()
+    for i, (nx, ny, scale) in enumerate(((0.22, 0.30, 0.11), (0.74, 0.62, 0.09), (0.40, 0.70, 0.07))):
+        vis = 0.5 + 0.7 * fbm(sec * 0.015 + 20 + i)
+        if vis < 0.15:
+            continue
+        x = nx * w + drift(sec, 11 + i, 0.05 * w)
+        y = ny * h + drift(sec, 14 + i, 0.04 * h)
+        half = scale * h * (0.85 + 0.25 * vis)
+        stroke_sq(ctx, x, y, half, ink, 10.0, alpha * clamp(vis))
 
 
-def render_png(path: str, t: float, width: int = WIDTH, height: int = HEIGHT) -> None:
+def draw_scene(ctx: cairo.Context, sec: float) -> None:
+    fr, to, kind, u, geom, origin = at_seconds(sec)
+    set_rgb(ctx, fr, 1.0)
+    ctx.paint()
+    if kind:
+        draw_wipe(ctx, kind, u, to, origin)
+
+    use = to if kind and u > 0.5 else fr
+    _, ink, accent = theme(use)
+    draw_geometry(ctx, sec, ink, accent, geom)
+
+
+def render_png(path: str, sec: float, width: int = WIDTH, height: int = HEIGHT) -> None:
     global WIDTH, HEIGHT
     old_w, old_h = WIDTH, HEIGHT
     WIDTH, HEIGHT = width, height
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, WIDTH, HEIGHT)
     ctx = cairo.Context(surface)
     ctx.set_antialias(cairo.ANTIALIAS_BEST)
-    draw_scene(ctx, t)
+    draw_scene(ctx, sec)
     surface.write_to_png(path)
     WIDTH, HEIGHT = old_w, old_h
 
@@ -365,7 +311,7 @@ def render_video(out_path: str, width: int, height: int, fps: int, duration: flo
     ctx.set_antialias(cairo.ANTIALIAS_BEST)
     try:
         for i in range(frames):
-            draw_scene(ctx, i / frames)
+            draw_scene(ctx, i / fps)
             proc.stdin.write(surface.get_data())
         proc.stdin.close()
         code = proc.wait()
@@ -388,9 +334,15 @@ def main() -> None:
 
     if args.preview:
         os.makedirs("dist", exist_ok=True)
-        for name, t in (("frame-00.png", 0.0), ("frame-33.png", 0.33), ("frame-66.png", 0.66)):
+        for name, sec in (
+            ("frame-00.png", 0.0),
+            ("frame-18.png", 18.0),
+            ("frame-45.png", 45.0),
+            ("frame-90.png", 90.0),
+            ("frame-140.png", 140.0),
+        ):
             path = os.path.join("dist", name)
-            render_png(path, t, args.width, args.height)
+            render_png(path, sec, args.width, args.height)
             print(path)
         return
 
