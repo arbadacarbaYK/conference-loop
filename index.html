@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Interval — conference loop</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #050505;
+      overflow: hidden;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      background: #050505;
+    }
+    .hint {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      color: rgba(244, 241, 234, 0.35);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    body.is-playing .hint { opacity: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <div class="hint">F = fullscreen · Esc = exit · this is a seamless loop</div>
+  <script>
+    const W = 1920, H = 1080, DURATION = 16;
+    const ORANGE = [0.969, 0.576, 0.102];
+    const ORANGE_DEEP = [0.72, 0.38, 0.04];
+    const WARM_WHITE = [0.96, 0.94, 0.90];
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const TAU = (t) => 2 * Math.PI * t;
+    const xy = (nx, ny) => [nx * W, ny * H];
+    const orbit = (nx, ny, rx, ry, t, phase, freq = 1) => {
+      const a = TAU(t) * freq + phase;
+      return xy(nx + rx * Math.sin(a), ny + ry * Math.cos(a));
+    };
+    const rgba = (rgb, a) => `rgba(${rgb[0]*255},${rgb[1]*255},${rgb[2]*255},${a})`;
+
+    function fillPoly(pts, rgb, a) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = rgba(rgb, a);
+      ctx.fill();
+    }
+    function strokePoly(pts, rgb, a, width) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.strokeStyle = rgba(rgb, a);
+      ctx.lineWidth = width;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    function line(a, b, rgb, alpha, width) {
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.strokeStyle = rgba(rgb, alpha);
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    function bezier(p0, c1, c2, p3, rgb, alpha, width) {
+      ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]);
+      ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p3[0], p3[1]);
+      ctx.strokeStyle = rgba(rgb, alpha);
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    function draw(t) {
+      ctx.fillStyle = "#050505";
+      ctx.fillRect(0, 0, W, H);
+
+      const s = Math.sin(TAU(t));
+      const c = Math.cos(TAU(t));
+      const s2 = Math.sin(TAU(t) * 2);
+
+      const gx = W * (0.56 + 0.07 * Math.sin(TAU(t)));
+      const gy = H * (0.44 + 0.05 * Math.cos(TAU(t)));
+      const breath = 0.10 + 0.04 * s;
+      const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, H * 0.72);
+      glow.addColorStop(0, rgba(ORANGE, breath));
+      glow.addColorStop(0.35, rgba(ORANGE_DEEP, breath * 0.45));
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      const a = [
+        orbit(0.05, 0.12, 0.04, 0.07, t, 0.2),
+        orbit(0.44, 0.08, 0.055, 0.06, t, 1.1),
+        orbit(0.48, 0.90, 0.05, 0.055, t, 2.4),
+        orbit(0.04, 0.86, 0.04, 0.08, t, 3.6),
+      ];
+      fillPoly(a, ORANGE, 0.22 + 0.05 * s);
+      fillPoly(a, ORANGE_DEEP, 0.12);
+      strokePoly(a, ORANGE, 0.92, 2.4);
+
+      const b = [
+        orbit(0.58, 0.10, 0.05, 0.08, t, 0.7),
+        orbit(0.96, 0.30, 0.04, 0.07, t, 2.0),
+        orbit(0.76, 0.92, 0.06, 0.05, t, 4.1),
+        orbit(0.54, 0.58, 0.07, 0.08, t, 5.2),
+      ];
+      fillPoly(b, WARM_WHITE, 0.08 + 0.03 * c);
+      strokePoly(b, WARM_WHITE, 0.70 + 0.15 * s, 1.8);
+
+      const hband = [
+        orbit(0.06, 0.40 + 0.035 * s, 0.04, 0.05, t, 0.4),
+        orbit(0.96, 0.33 + 0.03 * c, 0.03, 0.045, t, 1.8),
+        orbit(0.94, 0.58 + 0.035 * s, 0.04, 0.04, t, 3.1),
+        orbit(0.08, 0.63 + 0.03 * c, 0.035, 0.05, t, 4.8),
+      ];
+      fillPoly(hband, ORANGE, 0.34 + 0.07 * s2);
+      strokePoly(hband, WARM_WHITE, 0.82, 1.6);
+
+      const d = [
+        orbit(0.72, 0.14, 0.045, 0.05, t, 2.7),
+        orbit(0.92, 0.10, 0.04, 0.04, t, 0.9),
+        orbit(0.90, 0.34, 0.05, 0.045, t, 3.9),
+        orbit(0.70, 0.32, 0.04, 0.05, t, 5.5),
+      ];
+      fillPoly(d, WARM_WHITE, 0.16 + 0.06 * s);
+      strokePoly(d, ORANGE, 0.95, 2.0);
+
+      const e = [
+        orbit(0.62, 0.68, 0.055, 0.07, t, 1.3),
+        orbit(0.95, 0.72, 0.045, 0.055, t, 2.8),
+        orbit(0.74, 0.96, 0.05, 0.04, t, 4.4),
+      ];
+      fillPoly(e, ORANGE, 0.26 + 0.06 * c);
+      strokePoly(e, WARM_WHITE, 0.55, 1.5);
+
+      const creases = [
+        [a[0], b[0], ORANGE, 1.8, 0.35],
+        [a[1], d[0], WARM_WHITE, 1.2, 0.40],
+        [hband[0], hband[1], WARM_WHITE, 2.4, 0.55],
+        [a[2], e[0], ORANGE, 1.5, 0.28],
+        [b[2], e[1], WARM_WHITE, 1.1, 0.32],
+        [d[2], b[1], ORANGE, 1.3, 0.38],
+        [a[3], hband[3], WARM_WHITE, 1.0, 0.25],
+        [e[2], hband[2], ORANGE, 1.6, 0.30],
+      ];
+      for (const [p0, p1, rgb, w, base] of creases) {
+        const pulse = base + 0.18 * (0.5 + 0.5 * Math.sin(TAU(t) + p0[0] * 0.01));
+        line(p0, p1, rgb, pulse, w);
+      }
+
+      const travelers = [
+        [orbit(0.18, 0.22, 0.16, 0.20, t, 0.0), orbit(0.38, 0.78, 0.14, 0.16, t, 2.2), WARM_WHITE, 1.15],
+        [orbit(0.82, 0.18, 0.12, 0.18, t, 1.1), orbit(0.64, 0.86, 0.13, 0.14, t, 3.3), ORANGE, 1.8],
+        [orbit(0.30, 0.08, 0.20, 0.08, t, 0.6), orbit(0.88, 0.50, 0.10, 0.22, t, 4.0), WARM_WHITE, 1.0],
+        [orbit(0.12, 0.55, 0.08, 0.24, t, 5.0), orbit(0.48, 0.48, 0.18, 0.10, t, 1.7), ORANGE, 1.5],
+        [orbit(0.55, 0.92, 0.22, 0.06, t, 2.5), orbit(0.22, 0.40, 0.09, 0.14, t, 0.3), WARM_WHITE, 0.9],
+      ];
+      for (const [p0, p1, rgb, w] of travelers) line(p0, p1, rgb, 0.42, w);
+
+      bezier(
+        orbit(0.06, 0.72, 0.04, 0.08, t, 0.2),
+        orbit(0.28, 0.30, 0.10, 0.12, t, 1.4),
+        orbit(0.62, 0.22, 0.08, 0.10, t, 2.8),
+        orbit(0.94, 0.64, 0.04, 0.08, t, 4.1),
+        ORANGE, 0.55, 2.4
+      );
+      bezier(
+        orbit(0.10, 0.18, 0.05, 0.06, t, 3.2),
+        orbit(0.40, 0.58, 0.12, 0.08, t, 4.6),
+        orbit(0.70, 0.78, 0.10, 0.06, t, 0.8),
+        orbit(0.92, 0.88, 0.04, 0.05, t, 2.1),
+        WARM_WHITE, 0.40, 1.5
+      );
+
+      const marks = a.concat(b, d, e, hband);
+      marks.forEach((p, i) => {
+        const rgb = i % 2 === 0 ? ORANGE : WARM_WHITE;
+        line([p[0] - 11, p[1]], [p[0] + 11, p[1]], rgb, 0.40, 1.1);
+        line([p[0], p[1] - 11], [p[0], p[1] + 11], rgb, 0.40, 1.1);
+      });
+
+      const cx = W * 0.5, cy = H * 0.52;
+      const vig = ctx.createRadialGradient(cx, cy, H * 0.18, cx, cy, H * 0.92);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(0.55, "rgba(0,0,0,0.12)");
+      vig.addColorStop(1, "rgba(0,0,0,0.62)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    let start = performance.now();
+    function tick(now) {
+      const t = ((now - start) / 1000 / DURATION) % 1;
+      draw(t);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    setTimeout(() => document.body.classList.add("is-playing"), 4000);
+
+    function toggleFs() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "f" || e.key === "F") toggleFs();
+    });
+    canvas.addEventListener("click", toggleFs);
+  </script>
+</body>
+</html>

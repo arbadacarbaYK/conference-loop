@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+dist/loop-test.mp4
+dist/from-mp4.png
+*.zip
+.DS_Store
